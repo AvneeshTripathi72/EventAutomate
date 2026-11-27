@@ -8,13 +8,23 @@ import { unstable_cache, revalidateTag } from "next/cache";
 import { ENV } from "@/lib/env";
 import { ramStore } from "@/lib/ram-store";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID || ENV.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET || ENV.RAZORPAY_KEY_SECRET,
-});
+function getRazorpayClient(): Razorpay | null {
+  const keyId = process.env.RAZORPAY_KEY_ID || ENV.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || ENV.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) {
+    return null;
+  }
+  return new Razorpay({ key_id: keyId, key_secret: keySecret });
+}
 
 export async function createRazorpayOrder(amount: number) {
   try {
+    const razorpay = getRazorpayClient();
+    if (!razorpay) {
+      console.warn("Razorpay credentials not configured, using mock payment order.");
+      return { success: true, orderId: `mock_order_${Date.now()}`, mock: true };
+    }
+
     const options = {
       amount: amount * 100,
       currency: "INR",

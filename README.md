@@ -1,66 +1,101 @@
-# EventAutomate - College & School Event Automation Platform
+# EventAutomate — Campus & School Event Automation Platform
 
-EventAutomate is an all-in-one web application built for managing college and school events, student fests, hackathons, workshops, club registrations, and ticketing. It empowers student councils, campus clubs, and educational institutions with the tools they need to automate event registration, collect attendee details, generate digital passes, and manage registrations seamlessly.
+EventAutomate is a full-stack web application built for managing college and school events, student fests, hackathons, workshops, club registrations, team formations, and paid ticketing. It equips student councils, campus clubs, and institutions with a dynamic registration form builder, Razorpay checkout and webhooks, participant/team dashboards, mass email announcements, and permanent analytics tables.
 
-## 🚀 Key Features
+---
 
-* **Custom Event Form Builder:** Create dynamic registration forms for campus events, hackathons, seminars, and club recruitments with custom student fields (Student ID / Roll No, College Email, Department, Year, etc.).
-* **Payment Integration:** Seamlessly integrated with **Razorpay** to collect event and fest registration fees securely via a native checkout popup.
-* **Automated Webhooks:** Robust Razorpay webhook integration to ensure payments and registrations are recorded even if attendees close the browser early.
-* **Participant & Team Management:** Automatically extracts and manages participant and team information from form submissions, allowing organizers to view and organize attendees.
-* **Broadcast Announcements & Passes:** Send mass email announcements, schedules, and event credentials directly to registered student participants.
-* **Permanent Analytics Data:** Features an `analytics_teams` and `analytics_payments` system to ensure crucial registration and financial data is never lost, even if original forms are archived.
-* **Role-Based Access Control:** Advanced roles including Super Admins, Campus Organizers, Moderators, and Viewers.
-* **Modern UI:** Built with Tailwind CSS and shadcn/ui for a responsive, modern dark-themed aesthetic.
+## Key Features
 
-## 🛠️ Tech Stack
+- **Dynamic Event Form Builder (`src/components/builder/`)**: Drag-and-drop registration forms with custom student fields (Roll No, College Email, Department, Year, Team details).
+- **Razorpay Payments & Webhooks (`src/actions/payment.ts`, `src/app/api/webhooks/razorpay/`)**: Native Razorpay checkout modal with HMAC-verified webhook reconciliation so payments and registrations persist even if attendees close their browser early.
+- **Participant & Team Management (`src/actions/submissions.ts`, `src/actions/teams.ts`)**: Extracts participant and team entries from form submissions for event organizers.
+- **Broadcast Announcements & Email Templates (`src/lib/email.ts`, `src/lib/templates/`)**: Sends mass announcements, verification codes, payment confirmations, and registration passes via Nodemailer.
+- **Permanent Analytics Records (`analytics_teams`, `analytics_payments`, `analytics_users`)**: Retains registration and payment history via Supabase PostgreSQL triggers even if original forms are archived.
+- **Role-Based Access Control**: Multi-organization workspace under `/dashboard/[orgSlug]` plus Super Admin management under `/dashboard/admin`.
+- **Modern UI**: Next.js App Router, React 19, Tailwind CSS v4, shadcn/ui, Recharts, and Lucide icons.
 
-* **Frontend:** Next.js (App Router), React, Tailwind CSS, shadcn/ui, Lucide Icons.
-* **Backend:** Next.js Server Actions.
-* **Database & Auth:** Supabase (PostgreSQL, Row Level Security, Authentication).
-* **Payments:** Razorpay API.
+---
 
-## ⚙️ Environment Setup
+## Project Structure
 
-To run this project locally, you will need to set up your `.env.local` file with the following variables:
-
-```env
-# Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-
-# Razorpay Configuration
-NEXT_PUBLIC_RAZORPAY_KEY_ID=your_razorpay_key_id
-RAZORPAY_KEY_ID=your_razorpay_key_id
-RAZORPAY_KEY_SECRET=your_razorpay_secret
-RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
-
-# Admin Configuration
-SUPER_ADMIN_EMAIL=your_super_admin_email
+```text
+src/
+├── actions/                     # Next.js Server Actions (auth, forms, payments, teams, emails, admin)
+├── app/
+│   ├── (auth)/                  # Login & signup routes
+│   ├── api/                     # API routes (Razorpay webhooks, upload)
+│   ├── dashboard/[orgSlug]/     # Organization workspace (forms, teams, analytics-teams, billing, members)
+│   ├── dashboard/admin/         # Super Admin management console
+│   ├── f/[formId]/              # Public registration form & confirmation pages
+│   └── onboarding/              # Organization onboarding flow
+├── components/
+│   ├── builder/                 # Drag-and-drop form builder layout, canvas & properties panel
+│   ├── forms/                   # Form card actions
+│   ├── notifications/           # Broadcast notification composer
+│   ├── teams/                   # Team manager views
+│   └── ui/                      # Reusable shadcn/ui primitives
+├── hooks/                       # Custom React hooks
+├── lib/
+│   ├── env.ts                   # Centralized environment variable loader
+│   ├── email.ts                 # Nodemailer transport wrapper
+│   ├── ram-store.ts             # In-memory fallback store for local/demo mode
+│   ├── supabase/                # Supabase browser, server, middleware & admin clients
+│   └── templates/               # HTML email templates (OTP, payment, registration, reset)
+└── middleware.ts                # Supabase session refresh middleware
 ```
 
-## 📦 Installation & Running Locally
+---
 
-1. Clone the repository.
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+## Tech Stack
 
-## 🗄️ Database Schema Notes
+- **Framework**: Next.js 16 (App Router), React 19, TypeScript
+- **Styling & UI**: Tailwind CSS v4, shadcn/ui, Framer Motion, Recharts, Lucide React
+- **Database & Auth**: Supabase (PostgreSQL, Row Level Security, SSR Auth)
+- **Payments**: Razorpay API + Webhooks
+- **Email & Storage**: Nodemailer (SMTP), Cloudflare R2
 
-This project relies heavily on **Supabase Postgres Triggers** to automatically sync data.
+---
 
-* When a `submission` is created, it syncs to `analytics_users`.
-* When a `payment` is created, it syncs to `analytics_payments`.
-* The `analytics_teams` table retains permanent records of all team registrations independent of the forms table.
+## Environment Setup
 
-## 🚀 Deployment
+Copy `.env.example` to `.env.local` and fill in your credentials (never commit `.env.local`):
 
-The project is optimized for deployment on **Vercel**. Ensure all environment variables are correctly mapped in the Vercel project settings, specifically `NEXT_PUBLIC_RAZORPAY_KEY_ID` which is required for the client-side checkout modal.
+```bash
+cp .env.example .env.local
+```
+
+Required and optional environment variables:
+
+| Category | Variables |
+|---|---|
+| **Supabase** | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| **Razorpay** | `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
+| **Admin** | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` |
+| **Email (SMTP)** | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` |
+| **Cloudflare R2** | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `NEXT_PUBLIC_R2_PUBLIC_URL` |
+
+---
+
+## Installation & Running Locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## Database Schema Notes
+
+- `submissions` inserts sync automatically to `analytics_users` via Supabase Postgres triggers.
+- `payments` inserts sync to `analytics_payments`.
+- `analytics_teams` (see `create_analytics_teams.sql`) retains permanent team registration records independently of archived forms.
+
+---
+
+## Deployment & Security
+
+- Optimized for **Vercel** — configure all variables from `.env.example` in your Vercel Project Settings.
+- **Never commit real API keys, service role tokens, SMTP app passwords, or admin credentials** into `next.config.ts` or `src/lib/env.ts`.
